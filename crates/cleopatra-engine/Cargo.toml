@@ -1,0 +1,10 @@
+[package]
+name = "cleopatra-engine"
+description = "Original chess engine used by Cleopatra Chess"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+chess-core = { path = "../chess-core" }

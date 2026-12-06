@@ -1,0 +1,10 @@
+[package]
+name = "cleopatra-server"
+description = "Self-hostable multiplayer server for Cleopatra Chess"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+chess-core = { path = "../chess-core" }

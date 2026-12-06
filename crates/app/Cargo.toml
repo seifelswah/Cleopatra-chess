@@ -1,0 +1,11 @@
+[package]
+name = "cleopatra-chess"
+description = "A free and open-source chess platform"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+chess-core = { path = "../chess-core" }
+cleopatra-engine = { path = "../cleopatra-engine" }
