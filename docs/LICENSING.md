@@ -8,6 +8,7 @@ The project is deliberately careful about third-party assets and data.
 
 | Asset | Author / source | Licence | Notes |
 |---|---|---|---|
+| Classic piece set (`assets/pieces/classic`) | Authored for Cleopatra Chess | MIT | Original vector artwork (`.svg` sources + rendered PNGs); no third-party rights involved |
 | Chessnut piece set (`assets/pieces/chessnut`) | Alexis Luengas, via lichess-org/lila | Apache-2.0 | Apache licence text included |
 | Rhosgfx piece set (`assets/pieces/rhosgfx`) | RhosGFX, via lichess-org/lila | CC0-1.0 | Public-domain dedication |
 | Inter font | Rasmus Andersson | SIL OFL 1.1 | Licence text included |

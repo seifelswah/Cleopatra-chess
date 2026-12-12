@@ -1,6 +1,17 @@
 /target
 **/*.rs.bk
 /dist
+
+# Tauri 2 shell
+/src-tauri/target
+/src-tauri/gen
+
+# React frontend
+/ui/dist
+/ui/node_modules
+
+# Project-local toolchain (downloaded Node for building the UI)
+/.tooling
 /screenshots
 *.log
 .DS_Store

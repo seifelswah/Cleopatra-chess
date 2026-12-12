@@ -1,0 +1,25 @@
+[package]
+name = "cleopatra-core"
+description = "Shared domain logic for Cleopatra Chess (rules, game state, storage, engine, API clients)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+chess-core = { path = "../chess-core" }
+cleopatra-engine = { path = "../cleopatra-engine" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+rusqlite = { version = "0.32.1", features = ["bundled"] }
+chrono = "0.4.45"
+reqwest = { version = "0.12.28", default-features = false, features = [
+    "blocking",
+    "json",
+    "rustls-tls",
+] }
+ewebsock = "0.6.0"
+ring = "0.17"
+base64 = "0.22"
+uuid = { version = "1", features = ["v4"] }

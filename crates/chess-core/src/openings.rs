@@ -23,7 +23,6 @@ pub struct OpeningLine {
     pub name: String,
     pub pgn: String,
     pub uci: Vec<String>,
-    pub san: Vec<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -68,60 +67,109 @@ impl OpeningBook {
     }
 }
 
-fn parse_book() -> OpeningBook {
-    let mut by_position = HashMap::with_capacity(16_384);
-    let mut lines = Vec::with_capacity(4_000);
+type Parsed = (Vec<OpeningLine>, Vec<(u64, OpeningRef)>, usize);
+
+/// Parse a slice of ECO rows. Chunks are independent, so they are parsed on
+/// separate threads and merged in order afterwards.
+fn parse_rows(rows: &[&'static str]) -> Parsed {
+    let mut entries = Vec::new();
+    let mut lines = Vec::new();
     let mut skipped = 0;
 
+    for raw in rows {
+        let mut parts = raw.splitn(3, '\t');
+        let (Some(eco), Some(name), Some(pgn)) = (parts.next(), parts.next(), parts.next()) else {
+            skipped += 1;
+            continue;
+        };
+        let mut pos = Position::startpos();
+        let mut uci = Vec::new();
+        let mut ok = true;
+        for token in pgn.split_whitespace() {
+            let token = token.trim_start_matches(|c: char| c.is_ascii_digit() || c == '.');
+            if token.is_empty() || token == "..." {
+                continue;
+            }
+            match pos.parse_san(token) {
+                Ok(mv) => {
+                    uci.push(mv.to_uci());
+                    pos.make_move(mv);
+                }
+                Err(_) => {
+                    ok = false;
+                    break;
+                }
+            }
+        }
+        if !ok || uci.is_empty() {
+            skipped += 1;
+            continue;
+        }
+        entries.push((
+            pos.hash(),
+            OpeningRef {
+                eco: eco.to_string(),
+                name: name.to_string(),
+            },
+        ));
+        lines.push(OpeningLine {
+            eco: eco.to_string(),
+            name: name.to_string(),
+            pgn: pgn.to_string(),
+            uci,
+        });
+    }
+
+    (lines, entries, skipped)
+}
+
+fn parse_book() -> OpeningBook {
+    // Flatten every volume into one row list, then split it into even chunks:
+    // volume sizes differ, so splitting by file leaves one thread doing most of
+    // the work.
+    let mut rows: Vec<&'static str> = Vec::with_capacity(4_500);
     for file in DATA {
         for raw in file.lines() {
             let raw = raw.trim_end_matches('\r');
             if raw.is_empty() || raw.starts_with("eco\t") {
                 continue;
             }
-            let mut parts = raw.splitn(3, '\t');
-            let (Some(eco), Some(name), Some(pgn)) = (parts.next(), parts.next(), parts.next())
-            else {
-                skipped += 1;
-                continue;
-            };
-            let mut pos = Position::startpos();
-            let mut uci = Vec::new();
-            let mut san = Vec::new();
-            let mut ok = true;
-            for token in pgn.split_whitespace() {
-                let token =
-                    token.trim_start_matches(|c: char| c.is_ascii_digit() || c == '.');
-                if token.is_empty() || token == "..." {
-                    continue;
-                }
-                match pos.parse_san(token) {
-                    Ok(mv) => {
-                        uci.push(mv.to_uci());
-                        san.push(pos.san(mv));
-                        pos.make_move(mv);
-                    }
-                    Err(_) => {
-                        ok = false;
-                        break;
-                    }
-                }
-            }
-            if !ok || uci.is_empty() {
-                skipped += 1;
-                continue;
-            }
-            by_position.entry(pos.hash()).or_insert_with(|| OpeningRef {
-                eco: eco.to_string(),
-                name: name.to_string(),
-            });
-            lines.push(OpeningLine {
-                eco: eco.to_string(),
-                name: name.to_string(),
-                pgn: pgn.to_string(),
-                uci,
-                san,
-            });
+            rows.push(raw);
+        }
+    }
+    let workers = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(2)
+        .clamp(2, 8);
+    let chunk = rows.len().div_ceil(workers).max(1);
+    let parsed: Vec<Parsed> = std::thread::scope(|scope| {
+        let handles: Vec<_> = rows
+            .chunks(chunk)
+            .enumerate()
+            .map(|(index, slice)| (index, scope.spawn(move || parse_rows(slice))))
+            .collect();
+        let mut results: Vec<(usize, Parsed)> = handles
+            .into_iter()
+            .map(|(index, handle)| {
+                (
+                    index,
+                    handle.join().expect("opening chunk parser panicked"),
+                )
+            })
+            .collect();
+        results.sort_by_key(|(index, _)| *index);
+        results.into_iter().map(|(_, part)| part).collect()
+    });
+
+    let mut by_position = HashMap::with_capacity(16_384);
+    let mut lines = Vec::with_capacity(4_000);
+    let mut skipped = 0;
+    for (file_lines, entries, file_skipped) in parsed {
+        skipped += file_skipped;
+        lines.extend(file_lines);
+        for (hash, entry) in entries {
+            // First named line for a position wins, in volume order.
+            by_position.entry(hash).or_insert(entry);
         }
     }
 
@@ -132,9 +180,16 @@ fn parse_book() -> OpeningBook {
     }
 }
 
+static BOOK: OnceLock<OpeningBook> = OnceLock::new();
+
 pub fn book() -> &'static OpeningBook {
-    static BOOK: OnceLock<OpeningBook> = OnceLock::new();
     BOOK.get_or_init(parse_book)
+}
+
+/// The book if it has already been built. Never blocks, so the UI can show a
+/// loading state instead of freezing while the dataset is indexed.
+pub fn book_if_ready() -> Option<&'static OpeningBook> {
+    BOOK.get()
 }
 
 /// Convenience wrapper for a game starting from the standard position.

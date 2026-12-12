@@ -1,0 +1,22 @@
+[package]
+name = "cleopatra-tauri"
+description = "Cleopatra Chess — Tauri 2 shell (Linux + Android)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "cleopatra_tauri_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+chess-core = { path = "../crates/chess-core" }
+cleopatra-core = { path = "../crates/cleopatra-core" }
+cleopatra-engine = { path = "../crates/cleopatra-engine" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tauri = { version = "2", features = [] }

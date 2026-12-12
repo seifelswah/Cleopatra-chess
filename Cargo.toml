@@ -2,9 +2,11 @@
 resolver = "2"
 members = [
     "crates/chess-core",
+    "crates/cleopatra-core",
     "crates/cleopatra-engine",
     "crates/app",
     "crates/server",
+    "src-tauri",
 ]
 
 [workspace.package]

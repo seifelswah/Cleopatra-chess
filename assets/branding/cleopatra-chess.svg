@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Cleopatra Chess app mark: a black cat head with white eyes on the accent green tile. -->
+  <rect x="8" y="8" width="496" height="496" rx="112" fill="#81b64c"/>
+
+  <g fill="#121212">
+    <path d="M256 216 L149 60 L120 53 L45 281 L52 333 L73 382 L107 425 L151 457 L201 477 L256 484 Z"/>
+    <path d="M256 216 L363 60 L392 53 L467 281 L460 333 L439 382 L405 425 L361 457 L311 477 L256 484 Z"/>
+  </g>
+
+  <g fill="#ffffff">
+    <ellipse cx="172" cy="306" rx="64" ry="79"/>
+    <ellipse cx="340" cy="306" rx="64" ry="79"/>
+  </g>
+</svg>
