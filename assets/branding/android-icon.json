@@ -1,0 +1,6 @@
+{
+  "default": "cleopatra-chess-1024.png",
+  "android_bg": "cleopatra-chess-background.png",
+  "android_fg": "cleopatra-chess-foreground.png",
+  "android_fg_scale": 100
+}
