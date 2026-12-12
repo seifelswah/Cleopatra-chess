@@ -30,6 +30,8 @@ calls through `@tauri-apps/api/core`:
 
 | Command | Purpose |
 | --- | --- |
+| `app_settings`, `save_app_settings(settings)` | Theme, board theme and board toggles, persisted in SQLite. |
+| `lessons` | The six illustrated lesson chapters shared with the desktop app. |
 | `home_state` | Username, recent games and lifetime stats from SQLite. |
 | `new_bot_game(botLevel, userColor)` | Starts a game against the built-in engine. |
 | `legal_targets(from)` | Legal destination squares for a piece. |
@@ -103,9 +105,15 @@ work offline.
   `external_id` set to the public URL, so importing twice does not duplicate.
 - **Review** analyses the stored PGN with `cleopatra-engine` (depth 4, 90 ms per
   position) and uses the transparent Lichess formulas in
-  `chess_core::analysis`: accuracy per move, inaccuracy/mistake/blunder, the
-  best move and a white-perspective evaluation. Accuracies are written back to
-  the game row.
+  `chess_core::analysis`: accuracy per move, Brilliant/Best/Excellent/Good/Book/
+  Inaccuracy/Mistake/Blunder/Missed-win classification, key moments, the best
+  move and a white-perspective evaluation. Accuracies are written back to the
+  game row.
+- **Lessons** come from `cleopatra_core::lessons`, so the Android and desktop
+  apps show the same text and FEN diagrams.
+- **Themes** are six interface palettes plus six board palettes. The UI sets
+  `data-theme` and `data-board` on the document root; the desktop resolves the
+  same `BoardTheme` in `crates/app/src/theme.rs`.
 
 ## Mobile design rules
 
@@ -115,7 +123,8 @@ Taken from the phone mockup and enforced in `ui/src/styles.css`:
 - Top bar 56 dp (48 dp on game pages), bottom nav 64 dp plus the gesture inset.
 - Board is edge to edge and square; the bottom nav hides during a game.
 - Body text 14, small 12 (never below 11), headings 17 bold, clocks 18 bold tabular.
-- Accent `#81b64c`; all colours come from the theme tokens at the top of the stylesheet.
+- Default accent `#81b64c`; all colours come from the theme tokens at the top of
+  the stylesheet, including the five alternates and Daylight.
 
 Motion only touches `transform` and `opacity`, with named easings
 (`--ease-out`, `--ease-in-out`, `--ease-spring`):

@@ -5,7 +5,7 @@ use egui::{RichText, Vec2};
 
 use crate::app::ChessApp;
 use crate::assets::PieceSet;
-use crate::theme::{self, ThemeKind};
+use crate::theme::{self, BoardTheme, ThemeKind};
 
 impl ChessApp {
     pub fn settings_page(&mut self, ui: &mut egui::Ui) {
@@ -46,9 +46,15 @@ impl ChessApp {
                     });
                 if theme != self.settings.theme {
                     self.settings.theme = theme;
-                    self.theme = crate::theme::theme_for(theme);
+                    self.theme =
+                        crate::theme::theme_for(theme).with_board(self.settings.board_theme);
                     self.palette = self.theme.palette();
-                    theme::apply(ui.ctx(), theme, self.settings.scale);
+                    theme::apply(
+                        ui.ctx(),
+                        theme,
+                        self.settings.board_theme,
+                        self.settings.scale,
+                    );
                     self.save_settings();
                 }
                 ui.add_space(16.0);
@@ -65,6 +71,48 @@ impl ChessApp {
                 if pieces != self.settings.piece_set {
                     self.settings.piece_set = pieces;
                     self.save_settings();
+                }
+            });
+
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new("Board")
+                        .size(12.5)
+                        .color(self.palette.text_dim),
+                );
+                let mut board = self.settings.board_theme;
+                egui::ComboBox::from_id_salt("board_pick")
+                    .selected_text(board.label())
+                    .width(150.0)
+                    .show_ui(ui, |ui| {
+                        for kind in BoardTheme::all() {
+                            ui.selectable_value(&mut board, kind, kind.label());
+                        }
+                    });
+                if board != self.settings.board_theme {
+                    self.settings.board_theme = board;
+                    self.theme = crate::theme::theme_for(self.settings.theme).with_board(board);
+                    self.palette = self.theme.palette();
+                    theme::apply(
+                        ui.ctx(),
+                        self.settings.theme,
+                        board,
+                        self.settings.scale,
+                    );
+                    self.save_settings();
+                }
+                if let Some((light, dark)) = board.colors() {
+                    ui.add_space(12.0);
+                    let (rect, _) = ui.allocate_exact_size(Vec2::new(30.0, 22.0), egui::Sense::hover());
+                    let half = rect.width() / 2.0;
+                    ui.painter()
+                        .rect_filled(egui::Rect::from_min_size(rect.min, Vec2::new(half, rect.height())), 2.0, parse_hex(light));
+                    ui.painter().rect_filled(
+                        egui::Rect::from_min_size(rect.min + Vec2::new(half, 0.0), Vec2::new(half, rect.height())),
+                        2.0,
+                        parse_hex(dark),
+                    );
                 }
             });
 
@@ -430,4 +478,14 @@ fn open_path(path: &std::path::Path) {
     {
         let _ = path;
     }
+}
+
+fn parse_hex(s: &str) -> egui::Color32 {
+    let s = s.trim_start_matches('#');
+    let b = s.as_bytes();
+    egui::Color32::from_rgb(
+        u8::from_str_radix(std::str::from_utf8(&b[0..2]).unwrap(), 16).unwrap(),
+        u8::from_str_radix(std::str::from_utf8(&b[2..4]).unwrap(), 16).unwrap(),
+        u8::from_str_radix(std::str::from_utf8(&b[4..6]).unwrap(), 16).unwrap(),
+    )
 }

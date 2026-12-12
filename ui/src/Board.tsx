@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useSettings } from "./settingsContext";
 
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const RANKS = ["8", "7", "6", "5", "4", "3", "2", "1"];
@@ -58,6 +59,7 @@ export function Board({
   busy,
   onSquare,
 }: BoardProps) {
+  const { settings } = useSettings();
   const pieces = useMemo(() => parseBoard(fen), [fen]);
 
   const cells = useMemo(() => {
@@ -101,9 +103,9 @@ export function Board({
     <div className="board" aria-label="Chess board">
       {cells.map(({ square, col, row }) => {
         const letter = pieces.get(square) ?? null;
-        const isTarget = targetSet.has(square);
+        const isTarget = settings.highlightLegal && targetSet.has(square);
         const classes = ["sq", squareColor(square)];
-        if (lastMove?.includes(square)) classes.push("last");
+        if (settings.showLastMove && lastMove?.includes(square)) classes.push("last");
         if (selected === square) classes.push("selected");
         if (checkSquare === square) classes.push("check");
 
@@ -142,21 +144,11 @@ export function Board({
               ) : (
                 <span className="hint-dot" />
               ))}
-            {col === 0 && (
-              <span
-                className="coord rank"
-                style={{ color: squareColor(square) === "light" ? "#739552" : "#ebecd0" }}
-              >
-                {square[1]}
-              </span>
+            {settings.showCoordinates && col === 0 && (
+              <span className="coord rank">{square[1]}</span>
             )}
-            {row === 7 && (
-              <span
-                className="coord file"
-                style={{ color: squareColor(square) === "light" ? "#739552" : "#ebecd0" }}
-              >
-                {square[0]}
-              </span>
+            {settings.showCoordinates && row === 7 && (
+              <span className="coord file">{square[0]}</span>
             )}
           </button>
         );

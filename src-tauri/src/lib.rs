@@ -9,10 +9,12 @@ use chess_core::analysis::{assess_move, Eval};
 use chess_core::{Color, GameResult, Move, PieceKind, Position, Square};
 use cleopatra_core::chesscom::{self, ChesscomClient};
 use cleopatra_core::game::{Game, GameSource};
+use cleopatra_core::lessons::{Chapter, CHAPTERS};
 use cleopatra_core::lichess::{self, LichessClient};
-use cleopatra_core::storage::{GameRecord, Storage};
+use cleopatra_core::storage::{GameRecord, Settings, Storage};
+use cleopatra_core::theme::{BoardTheme, ThemeKind};
 use cleopatra_engine::{search, Level, SearchLimits, SearchOptions, Style};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 use tauri::{Manager, State};
@@ -76,6 +78,34 @@ struct StatsView {
     puzzles_attempted: u32,
     puzzles_solved: u32,
     avg_accuracy: Option<f64>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AppSettings {
+    username: String,
+    theme: String,
+    board_theme: String,
+    show_coordinates: bool,
+    highlight_legal: bool,
+    show_last_move: bool,
+    sound: bool,
+    lichess_username: String,
+    chesscom_username: String,
+}
+
+fn settings_view(settings: &Settings) -> AppSettings {
+    AppSettings {
+        username: settings.username.clone(),
+        theme: settings.theme.key().to_string(),
+        board_theme: settings.board_theme.key().to_string(),
+        show_coordinates: settings.show_coordinates,
+        highlight_legal: settings.highlight_legal,
+        show_last_move: settings.show_last_move,
+        sound: settings.sound,
+        lichess_username: settings.lichess_username.clone(),
+        chesscom_username: settings.chesscom_username.clone(),
+    }
 }
 
 #[derive(Serialize)]
@@ -177,6 +207,39 @@ fn locked<T>(lock: &Mutex<T>) -> Result<std::sync::MutexGuard<'_, T>, String> {
 // ---------------------------------------------------------------------------
 // Commands
 // ---------------------------------------------------------------------------
+
+#[tauri::command]
+fn app_settings(state: State<'_, AppState>) -> Result<AppSettings, String> {
+    let storage = locked(&state.storage)?;
+    Ok(settings_view(&storage.load_settings()))
+}
+
+#[tauri::command]
+fn save_app_settings(
+    state: State<'_, AppState>,
+    settings: AppSettings,
+) -> Result<AppSettings, String> {
+    let storage = locked(&state.storage)?;
+    let mut current = storage.load_settings();
+    let username = settings.username.trim();
+    if !username.is_empty() {
+        current.username = username.chars().take(32).collect();
+    }
+    current.theme = ThemeKind::from_key(&settings.theme).unwrap_or(current.theme);
+    current.board_theme =
+        BoardTheme::from_key(&settings.board_theme).unwrap_or(current.board_theme);
+    current.show_coordinates = settings.show_coordinates;
+    current.highlight_legal = settings.highlight_legal;
+    current.show_last_move = settings.show_last_move;
+    current.sound = settings.sound;
+    storage.save_settings(&current).map_err(|e| e.to_string())?;
+    Ok(settings_view(&current))
+}
+
+#[tauri::command]
+fn lessons() -> Vec<&'static Chapter> {
+    CHAPTERS.iter().collect()
+}
 
 #[tauri::command]
 fn home_state(state: State<'_, AppState>) -> Result<HomeState, String> {
@@ -1088,7 +1151,7 @@ fn analyze_record(record: GameRecord) -> Result<ReviewView, String> {
         } else {
             black_accuracy.push(quality.accuracy);
         }
-        *counts.entry(quality.class.label().to_string()).or_insert(0) += 1;
+        *counts.entry(snake_case(quality.class.label())).or_insert(0) += 1;
 
         let white_eval = if mover == Color::White {
             after_for_mover
@@ -1162,6 +1225,9 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            app_settings,
+            save_app_settings,
+            lessons,
             home_state,
             new_bot_game,
             legal_targets,

@@ -6,6 +6,7 @@ import {
   type LichessProfile,
 } from "./api";
 import { IconBack, IconBolt, IconUser } from "./icons";
+import { useSettings } from "./settingsContext";
 
 interface AccountsProps {
   onBack: () => void;
@@ -19,6 +20,7 @@ function rating(value: number | null): string {
 }
 
 export function Accounts({ onBack, onImported }: AccountsProps) {
+  const { reload } = useSettings();
   const [account, setAccount] = useState<AccountState | null>(null);
   const [lichessUser, setLichessUser] = useState("");
   const [lichessToken, setLichessToken] = useState("");
@@ -36,10 +38,11 @@ export function Accounts({ onBack, onImported }: AccountsProps) {
       setAccount(state);
       setLichessUser((current) => current || state.lichessUsername);
       setChesscomUser((current) => current || state.chesscomUsername);
+      void reload();
     } catch (err) {
       setError(String(err));
     }
-  }, []);
+  }, [reload]);
 
   useEffect(() => {
     void load();
@@ -120,6 +123,7 @@ export function Accounts({ onBack, onImported }: AccountsProps) {
         setChesscomUser("");
       }
       say(`Disconnected ${source === "lichess" ? "Lichess" : "Chess.com"}.`);
+      void reload();
     } catch (err) {
       setError(String(err));
     }

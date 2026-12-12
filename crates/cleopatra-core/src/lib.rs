@@ -8,6 +8,7 @@
 pub mod assets;
 pub mod chesscom;
 pub mod game;
+pub mod lessons;
 pub mod lichess;
 pub mod lichess_oauth;
 pub mod stockfish;
@@ -16,4 +17,4 @@ pub mod theme;
 pub mod worker;
 
 pub use assets::PieceSet;
-pub use theme::ThemeKind;
+pub use theme::{BoardTheme, ThemeKind};

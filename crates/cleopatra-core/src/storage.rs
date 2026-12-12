@@ -4,7 +4,7 @@
 
 use crate::assets::PieceSet;
 use crate::game::Game;
-use crate::theme::ThemeKind;
+use crate::theme::{BoardTheme, ThemeKind};
 use chess_core::{Color, EndReason, GameResult};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
@@ -30,6 +30,7 @@ pub enum StorageError {
 pub struct Settings {
     pub username: String,
     pub theme: ThemeKind,
+    pub board_theme: BoardTheme,
     pub piece_set: PieceSet,
     pub scale: f32,
     pub sound: bool,
@@ -66,6 +67,7 @@ impl Default for Settings {
         Self {
             username: "Player".to_string(),
             theme: ThemeKind::CleopatraGreen,
+            board_theme: BoardTheme::Auto,
             piece_set: PieceSet::Classic,
             scale: 1.0,
             sound: true,
@@ -529,10 +531,12 @@ mod tests {
         let mut settings = Settings::default();
         settings.username = "Nefertiti".into();
         settings.engine_threads = 4;
+        settings.board_theme = BoardTheme::Walnut;
         storage.save_settings(&settings).unwrap();
         let loaded = storage.load_settings();
         assert_eq!(loaded.username, "Nefertiti");
         assert_eq!(loaded.engine_threads, 4);
+        assert_eq!(loaded.board_theme, BoardTheme::Walnut);
     }
 
     #[test]

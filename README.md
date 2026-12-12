@@ -34,6 +34,14 @@ review all run on-device; only account imports need a network connection.
 | --- | --- | --- |
 | ![Review list](docs/screenshots/mobile/review-list.png) | ![Review report](docs/screenshots/mobile/review-report.png) | ![More](docs/screenshots/mobile/more.png) |
 
+| Settings | Themes & board | Lessons |
+| --- | --- | --- |
+| ![Settings](docs/screenshots/mobile/settings.png) | ![Themes](docs/screenshots/mobile/themes.png) | ![Lessons](docs/screenshots/mobile/learn.png) |
+
+| Lesson with board | Daylight theme |
+| --- | --- |
+| ![Lesson](docs/screenshots/mobile/lesson.png) | ![Daylight](docs/screenshots/mobile/daylight.png) |
+
 ### Linux desktop
 
 | Home | Play |
@@ -54,8 +62,15 @@ review all run on-device; only account imports need a network connection.
   clocks, take-back, hints and resign.
 - **Puzzles** — 1,500+ bundled CC0 Lichess puzzles with rating, themes, hints,
   solutions and persistent progress.
-- **Game review** — scores every move (accuracy, best/book/inaccuracy/mistake/
-  blunder), shows the best move, an evaluation strip and a replayable board.
+- **Game review** — scores every move (Brilliant, Best, Excellent, Good, Book,
+  Inaccuracy, Mistake, Blunder, Missed win), highlights key moments, shows the
+  best move, an evaluation strip and a replayable board.
+- **Lessons** — six illustrated chapters (pieces, checkmate, openings, tactics,
+  pawn structure, endgames) shared by the desktop and mobile apps.
+- **Themes** — six interface palettes and six board palettes, with coordinates,
+  legal-move hints, last-move highlight and sound toggles saved locally.
+- **App identity** — the Cleopatra cat mark is the Android launcher icon and the
+  desktop window icon.
 - **Lichess & Chess.com** — connect by username (Lichess optionally with a
   personal access token), see ratings, and import recent games. Read-only: no
   passwords, no posting.
@@ -68,7 +83,7 @@ review all run on-device; only account imports need a network connection.
 ```
 crates/chess-core        rules, FEN/SAN/PGN, analysis maths, openings
 crates/cleopatra-engine  original alpha-beta engine, levels, evaluation
-crates/cleopatra-core    game state, SQLite storage, Stockfish, API clients
+crates/cleopatra-core    game state, SQLite storage, Stockfish, API clients, lessons
 crates/app               Linux desktop app (egui)
 src-tauri                Tauri 2 shell for Linux + Android
 ui                       React 18 + TypeScript mobile UI

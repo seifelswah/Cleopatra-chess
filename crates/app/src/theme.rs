@@ -6,7 +6,9 @@
 //! loss #e5534b (red), draw #8b8780 (gray). Each theme sets its own
 //! accent and board colours.
 
-use egui::{Color32, Context, CornerRadius, FontId, Margin, Rect, Sense, Stroke, Style, Vec2, Visuals};
+use egui::{
+    Color32, Context, CornerRadius, FontId, Margin, Rect, Sense, Stroke, Style, Vec2, Visuals,
+};
 
 use crate::icons;
 
@@ -15,10 +17,22 @@ pub const RADIUS_CARD: u8 = 12;
 /// Control (button, input, slider) corner radius.
 pub const RADIUS_CONTROL: u8 = 8;
 
-pub use cleopatra_core::ThemeKind;
+pub use cleopatra_core::{BoardTheme, ThemeKind};
 
 /// Resolve a [`ThemeKind`] to its concrete [`Theme`] (colour palette, etc.).
 /// Kept in the UI crate so the core crate stays free of rendering types.
+impl Theme {
+    /// Override the theme's board colours with an explicit board palette.
+    /// `BoardTheme::Auto` leaves the theme's own colours untouched.
+    pub fn with_board(mut self, board: BoardTheme) -> Theme {
+        if let Some((light, dark)) = board.colors() {
+            self.board_light = hex(light);
+            self.board_dark = hex(dark);
+        }
+        self
+    }
+}
+
 pub fn theme_for(kind: ThemeKind) -> Theme {
     match kind {
         ThemeKind::CleopatraGreen => cleopatra_green(),
@@ -327,7 +341,8 @@ pub fn install_fonts(ctx: &egui::Context) {
     let mut fonts = egui::FontDefinitions::default();
     fonts.font_data.insert(
         "inter".into(),
-        egui::FontData::from_static(include_bytes!("../../../assets/fonts/InterVariable.ttf")).into(),
+        egui::FontData::from_static(include_bytes!("../../../assets/fonts/InterVariable.ttf"))
+            .into(),
     );
     fonts.font_data.insert(
         "mono".into(),
@@ -528,8 +543,8 @@ pub fn resolved_theme() -> Theme {
     })
 }
 
-pub fn apply(ctx: &Context, kind: ThemeKind, scale: f32) {
-    apply_theme(ctx, &theme_for(kind));
+pub fn apply(ctx: &Context, kind: ThemeKind, board: BoardTheme, scale: f32) {
+    apply_theme(ctx, &theme_for(kind).with_board(board));
     ctx.set_zoom_factor(scale.clamp(0.85, 1.6));
 }
 
@@ -550,7 +565,8 @@ pub fn card(palette: Palette) -> egui::Frame {
 /// it lands where it is called instead of in the middle of the remaining space.
 pub fn divider(ui: &mut egui::Ui, palette: Palette) {
     let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 1.0), Sense::hover());
-    ui.painter().rect_filled(rect, CornerRadius::ZERO, palette.border);
+    ui.painter()
+        .rect_filled(rect, CornerRadius::ZERO, palette.border);
 }
 
 /// A small rounded pill with the given text and colour.
@@ -660,16 +676,26 @@ pub fn eval_bar(
     height: f32,
     width: f32,
 ) -> egui::Response {
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(width.max(8.0), height), egui::Sense::hover());
+    let (rect, resp) =
+        ui.allocate_exact_size(Vec2::new(width.max(8.0), height), egui::Sense::hover());
     let white = (white_percent.clamp(-100.0, 100.0) / 100.0) as f32;
     let _half = height * 0.5;
     let w = (rect.width() * (white * 0.5 + 0.5)).max(0.0);
     if white >= 0.0 {
-        ui.painter()
-            .rect_filled(Rect::from_min_size(rect.min, Vec2::new(w.max(0.0), rect.height())), CornerRadius::same(2), palette.gold);
+        ui.painter().rect_filled(
+            Rect::from_min_size(rect.min, Vec2::new(w.max(0.0), rect.height())),
+            CornerRadius::same(2),
+            palette.gold,
+        );
     } else {
-        ui.painter()
-            .rect_filled(Rect::from_min_size(rect.min + Vec2::new(rect.width() - w.abs().max(0.0), 0.0), Vec2::new(w.abs().max(0.0), rect.height())), CornerRadius::same(2), palette.danger);
+        ui.painter().rect_filled(
+            Rect::from_min_size(
+                rect.min + Vec2::new(rect.width() - w.abs().max(0.0), 0.0),
+                Vec2::new(w.abs().max(0.0), rect.height()),
+            ),
+            CornerRadius::same(2),
+            palette.danger,
+        );
     }
     resp
 }
@@ -700,7 +726,8 @@ pub fn empty_state(ui: &mut egui::Ui, palette: Palette, title: &str, body: &str)
 /// A small circular avatar with the initial letter.
 pub fn avatar(ui: &mut egui::Ui, palette: Palette, initial: &str, size: f32) {
     let (r, _resp) = ui.allocate_exact_size(Vec2::splat(size.max(16.0)), egui::Sense::hover());
-    ui.painter().circle_filled(r.center(), (size * 0.5).max(8.0), palette.card_hover);
+    ui.painter()
+        .circle_filled(r.center(), (size * 0.5).max(8.0), palette.card_hover);
     ui.painter().text(
         r.center(),
         egui::Align2::CENTER_CENTER,

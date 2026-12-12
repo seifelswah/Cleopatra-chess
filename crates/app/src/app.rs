@@ -93,7 +93,6 @@ impl Nav {
             Nav::Settings => "Appearance, board and engine",
         }
     }
-
 }
 
 pub struct Toast {
@@ -165,8 +164,13 @@ impl ChessApp {
                 settings.theme = kind;
             }
         }
-        let theme = crate::theme::theme_for(settings.theme);
-        theme::apply(&cc.egui_ctx, settings.theme, settings.scale);
+        let theme = crate::theme::theme_for(settings.theme).with_board(settings.board_theme);
+        theme::apply(
+            &cc.egui_ctx,
+            settings.theme,
+            settings.board_theme,
+            settings.scale,
+        );
         let assets = Assets::new(&cc.egui_ctx);
         let asset_errors = assets.load_errors.clone();
         let engine = EngineService::spawn();
@@ -520,7 +524,6 @@ impl ChessApp {
             }
         }
     }
-
 }
 
 impl eframe::App for ChessApp {
@@ -991,8 +994,14 @@ impl ChessApp {
     }
 
     pub fn apply_theme(&mut self, ctx: &egui::Context) {
-        theme::apply(ctx, self.settings.theme, self.settings.scale);
-        self.theme = crate::theme::theme_for(self.settings.theme);
+        theme::apply(
+            ctx,
+            self.settings.theme,
+            self.settings.board_theme,
+            self.settings.scale,
+        );
+        self.theme =
+            crate::theme::theme_for(self.settings.theme).with_board(self.settings.board_theme);
         self.palette = self.theme.palette();
         self.save_settings();
     }

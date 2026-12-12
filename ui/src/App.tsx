@@ -2,9 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { api, type HomeState } from "./api";
 import { Accounts } from "./Accounts";
 import { Home } from "./Home";
+import { Learn } from "./Learn";
 import { Play } from "./Play";
 import { Puzzles } from "./Puzzles";
 import { Review } from "./Review";
+import { Settings } from "./Settings";
 import {
   BrandMark,
   IconBell,
@@ -32,7 +34,9 @@ export function App() {
   const [tab, setTab] = useState<Tab>("home");
   const [home, setHome] = useState<HomeState | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [overlay, setOverlay] = useState<"review" | "accounts" | null>(null);
+  const [overlay, setOverlay] = useState<
+    "review" | "accounts" | "settings" | null
+  >(null);
 
   const say = useCallback((message: string) => {
     setToast(message);
@@ -101,6 +105,7 @@ export function App() {
             username={home?.username ?? "Player"}
             onReview={() => setOverlay("review")}
             onAccounts={() => setOverlay("accounts")}
+            onSettings={() => setOverlay("settings")}
           />
         )}
 
@@ -109,6 +114,12 @@ export function App() {
           <Accounts
             onBack={() => setOverlay(null)}
             onImported={() => void loadHome()}
+          />
+        )}
+        {overlay === "settings" && (
+          <Settings
+            onBack={() => setOverlay(null)}
+            onAccounts={() => setOverlay("accounts")}
           />
         )}
 
@@ -141,33 +152,16 @@ export function App() {
   );
 }
 
-function Learn() {
-  return (
-    <>
-      <div className="topbar">
-        <span className="title">Learn</span>
-      </div>
-      <div className="screen">
-        <div className="card">
-          <div className="empty">
-            Lessons are on the roadmap for the native app.
-            <br />
-            Practice against the bot until then.
-          </div>
-        </div>
-      </div>
-    </>
-  );
-}
-
 function More({
   username,
   onReview,
   onAccounts,
+  onSettings,
 }: {
   username: string;
   onReview: () => void;
   onAccounts: () => void;
+  onSettings: () => void;
 }) {
   return (
     <>
@@ -195,11 +189,13 @@ function More({
               <IconChevron size={14} />
             </span>
           </button>
-          <div className="row">
+          <button className="row" onClick={onSettings}>
             <IconMore size={20} />
             Settings
-            <span className="tail soon">soon</span>
-          </div>
+            <span className="tail">
+              <IconChevron size={14} />
+            </span>
+          </button>
         </div>
         <div className="section-head">
           <span>Accounts</span>

@@ -20,6 +20,43 @@ function sourceKey(source: string): string {
   return sourceLabel(source).toLowerCase().replace(/[^a-z]/g, "");
 }
 
+const CLASS_ORDER = [
+  "brilliant",
+  "best",
+  "excellent",
+  "good",
+  "book",
+  "inaccuracy",
+  "mistake",
+  "blunder",
+  "missed_win",
+];
+
+const CLASS_COLOR: Record<string, string> = {
+  brilliant: "#3fb6a8",
+  best: "#7fc86b",
+  excellent: "#8cc265",
+  good: "#b5c472",
+  book: "#a88d5a",
+  inaccuracy: "#d9b34a",
+  mistake: "#d98a3f",
+  blunder: "#d95b54",
+  missed_win: "#c974b8",
+};
+
+const CLASS_NOTE: Record<string, string> = {
+  brilliant:
+    "A sound sacrifice that keeps the advantage — the best move was also the boldest.",
+  best: "The engine's first choice. Nothing better existed in the position.",
+  excellent: "Nearly as good as the best move; the evaluation barely moved.",
+  good: "A solid move, though a stronger continuation was available.",
+  book: "A known opening move.",
+  inaccuracy: "This gives away a little of the position's value.",
+  mistake: "A real error: the evaluation drops noticeably here.",
+  blunder: "A serious error that changes the result of the game.",
+  missed_win: "A winning position was let slip with this move.",
+};
+
 function sourceLabel(source: string): string {
   const key = source.toLowerCase();
   if (key.includes("lichess")) return "Lichess";
@@ -172,6 +209,10 @@ export function Review({ onBack }: ReviewProps) {
 
   // Plain computation: the review view mounts and unmounts around an early
   // return, so no hook may live below it.
+  const keyMoments = review.moves.filter((move) =>
+    ["brilliant", "mistake", "blunder", "missed_win"].includes(move.class),
+  );
+
   const pairs: {
     number: number;
     white?: ReviewView["moves"][number];
@@ -275,13 +316,61 @@ export function Review({ onBack }: ReviewProps) {
           </button>
         </div>
 
+        {current && (
+          <p className={`move-note note-${current.class}`}>
+            <span>
+              <b>
+                {current.glyph} {current.label}:
+              </b>{" "}
+              {CLASS_NOTE[current.class] ?? "Move assessed by the built-in engine."}
+            </span>
+          </p>
+        )}
+
+        <div className="section-head">
+          <span>Key moments</span>
+          <span className="muted">{keyMoments.length}</span>
+        </div>
+        <div className="card key-moments">
+          {keyMoments.length === 0 ? (
+            <span className="moment-empty">
+              No brilliancies or serious errors in this game.
+            </span>
+          ) : (
+            keyMoments.map((move) => (
+              <button
+                key={move.ply}
+                className={`moment-btn qc-${move.class}`}
+                onClick={() => setPly(move.ply)}
+              >
+                <i>{move.glyph}</i>
+                {move.number}
+                {move.side === "white" ? "." : "…"} {move.san}
+              </button>
+            ))
+          )}
+        </div>
+
         <div className="section-head">
           <span>Moves</span>
           <span className="muted">
-            {Object.entries(review.counts)
-              .map(([name, count]) => `${count} ${name.toLowerCase()}`)
-              .join(" · ")}
+            {review.moves.length} analysed
           </span>
+        </div>
+        <div className="count-chips">
+          {CLASS_ORDER.filter((key) => (review.counts[key] ?? 0) > 0).map(
+            (key) => (
+              <span
+                className="count-chip"
+                key={key}
+                style={{ color: CLASS_COLOR[key] }}
+              >
+                <i />
+                {(review.counts[key] ?? 0)}{" "}
+                {key === "missed_win" ? "missed" : key}
+              </span>
+            ),
+          )}
         </div>
 
         <div className="card move-grid">

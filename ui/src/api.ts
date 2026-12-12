@@ -35,6 +35,30 @@ export interface Stats {
   avgAccuracy: number | null;
 }
 
+export interface AppSettings {
+  username: string;
+  theme: string;
+  boardTheme: string;
+  showCoordinates: boolean;
+  highlightLegal: boolean;
+  showLastMove: boolean;
+  sound: boolean;
+  lichessUsername: string;
+  chesscomUsername: string;
+}
+
+export interface LessonSection {
+  heading: string;
+  body: string;
+  fen: string | null;
+}
+
+export interface LessonChapter {
+  title: string;
+  subtitle: string;
+  sections: LessonSection[];
+}
+
 export interface HomeState {
   username: string;
   games: GameRow[];
@@ -156,6 +180,10 @@ function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
 }
 
 export const api = {
+  appSettings: () => call<AppSettings>("app_settings"),
+  saveAppSettings: (settings: AppSettings) =>
+    call<AppSettings>("save_app_settings", { settings }),
+  lessons: () => call<LessonChapter[]>("lessons"),
   homeState: () => call<HomeState>("home_state"),
   newBotGame: (botLevel: string, userColor: ColorName) =>
     call<GameView>("new_bot_game", { botLevel, userColor }),
